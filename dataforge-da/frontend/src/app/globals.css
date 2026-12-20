@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Ocean Depths Theme (from theme-factory) */
+:root {
+  --bg-navy: #1a2332;
+  --bg-surface: #222d3f;
+  --bg-inset: #151d29;
+  --border-navy: #314159;
+  --accent-teal: #2d8b8b;
+  --accent-seafoam: #a8dadc;
+  --text-cream: #f1faee;
+}
+
+body {
+  background-color: var(--bg-navy);
+  color: var(--text-cream);
+}

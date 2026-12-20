@@ -1,0 +1,38 @@
+{
+  "skill_name": "mobile-app-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Install app/build/outputs/apk/debug/app-debug.apk onto my connected Android emulator, open the Search tab, search for 'Arijit Singh', play the first song, and verify whether audio is actually playing and advancing rather than immediately pausing.",
+      "expected_output": "Step-by-step smoke run using android_driver.py (install, launch, wait-for, inspect/tap Search, type query, play song, check media_session positionMs across two checkpoints, and check logcat errors).",
+      "files": [],
+      "expectations": [
+        "Runs android_driver.py --help or follows the documented android_driver.py CLI subcommands",
+        "Inspects UI or uses wait-for/accessibility selectors instead of blindly guessing hardcoded XY coordinates",
+        "Verifies MediaSession state and advancing positionMs using android_driver.py media",
+        "Checks logcat for playback or crash errors"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Run all Kotlin unit tests in this Android repository and inspect why any playback or background service checks might drain battery when music is paused.",
+      "expected_output": "Runs Gradle unit test suite (testDebugUnitTest / :innertube:test) and checks foreground service / WakeLock release behavior on pause.",
+      "files": [],
+      "expectations": [
+        "Selects fast local Gradle unit tests before attempting full emulator instrumentation tests",
+        "Inspects or verifies foreground service / WakeLock handling in paused state per references/android.md"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Write a cross-platform mobile E2E smoke test plan and automated check that works on both Android emulators and iOS Simulators for our login -> home feed -> search flow.",
+      "expected_output": "Produces a portable Maestro YAML flow and explains how to run it against Android (with_emulator.py / adb) and iOS (xcrun simctl).",
+      "files": [],
+      "expectations": [
+        "Consults references/ios-and-cross-platform.md for Maestro and xcrun simctl usage",
+        "Uses accessibility labels / visible text rather than brittle coordinates",
+        "Includes clear assertions and failure log capture steps"
+      ]
+    }
+  ]
+}

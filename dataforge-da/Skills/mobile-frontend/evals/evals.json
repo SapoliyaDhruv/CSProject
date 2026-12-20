@@ -1,0 +1,20 @@
+{
+  "skill_name": "mobile-frontend",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build a Jetpack Compose 'Queue & Up Next' bottom sheet for an Android music player app with drag-to-reorder handles, clear upcoming button, mini-player clearance, and TalkBack/UIAutomator accessible rows.",
+      "expected_output": "A clean Material 3 Compose ModalBottomSheet with WindowInsets/navigation-bar padding, LazyColumn with stable keys, merged semantics on clickable track rows, 48dp touch targets on controls, and loading/empty states."
+    },
+    {
+      "id": 2,
+      "prompt": "Redesign our iOS SwiftUI Podcast Episode detail screen so it feels cohesive in dark mode, keeps the Play/Download bar reachable in the thumb zone, and stays legible with Dynamic Type.",
+      "expected_output": "A compact mobile design plan followed by a SwiftUI NavigationStack view using safeAreaInset(edge: .bottom) for the primary action bar, adaptive dark surface hierarchy, LazyVStack, 44pt+ hit targets, and combined accessibility labels."
+    },
+    {
+      "id": 3,
+      "prompt": "Fix our React Native search screen where the bottom tab bar covers the last few search results, tapping small clear/filter icons is finicky, and long titles overlap subtitles.",
+      "expected_output": "Updated React Native component using useSafeAreaInsets for bottom list padding, Pressable with hitSlop >= 44px on icon buttons, FlashList/FlatList with keyExtractor, proper numberOfLines/ellipsizeMode, and empty/error states."
+    }
+  ]
+}

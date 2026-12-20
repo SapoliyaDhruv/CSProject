@@ -1,0 +1,13 @@
+Emp ID;  Full Name ;Department;Join Date;Base Salary;Bonus %;Attendance Rate;Work Mode;City;Leave Days
+E-201;  rohit sharma ;engineering;2022-03-14;"$82,000";12%;96.5%;Hybrid;bangalore;4
+E-202;Priya Nair;HR;15/06/2021;"$54,500";8%;;On-site;Mumbai;6
+E-203;  ankit verma ;ENGINEERING;2023-01-10;"$76,000";10%;92.0%;remote;  delhi ;
+E-202;Priya Nair;HR;15/06/2021;"$54,500";8%;;On-site;Mumbai;6
+E-204;Sneha Patel;Finance;2020/11/02;;15%;98.0%;Hybrid;Ahmedabad;2
+E-205;Vikram Rao;Sales;2019-08-22;"$950,000";25%;89.5%;On-site;Hyderabad;12
+E-206;  NEHA GUPTA ;marketing;2024-02-01;"$48,000";;94.0%;REMOTE;mumbai;3
+E-207;Arjun Mehta;Finance;May 12 2022;"$69,000";10%;91.0%;hybrid;Pune;5
+E-208;kavita iyer;hr;2021-09-19;"$51,200";5%;85.0%;On-site;  chennai ;9
+E-203;  ankit verma ;ENGINEERING;2023-01-10;"$76,000";10%;92.0%;remote;  delhi ;
+E-209;Rahul Kapoor;Engineering;2023-07-07;"$88,500";14%;;Remote;Bangalore;1
+E-210;Meera Krishnan;Sales;2022-12-01;"$62,000";18%;95.5%;Hybrid;Chennai;45

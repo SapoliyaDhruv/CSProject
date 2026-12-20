@@ -1,0 +1,14 @@
+customer_id,full_name,age,annual_income,city,membership_tier,signup_date,churned
+C001,john doe,28,"$52,000",new york,Gold,2023-05-12,No
+C002,Jane Doe,34,"$78,500",Los Angeles,Platinum,2022-11-03,No
+C003,  SAM WILSON ,,"$41,000",CHICAGO,Silver,2024-01-19,Yes
+C004,Mary Jane,29,"$63,200",New York,gold,2023-08-22,No
+C005,Peter Parker,22,"$35,000",  los angeles ,Bronze,2024-03-10,Yes
+C003,  SAM WILSON ,,"$41,000",CHICAGO,Silver,2024-01-19,Yes
+C006,Bruce Wayne,45,"$950,000",Gotham,Platinum,2021-02-14,No
+C007,Clark Kent,31,,Metropolis,Gold,2022-07-07,No
+C008,clark kent,31,,metropolis,Gold,2022-07-07,No
+C009,Natasha Romanoff,33,"$88,000",New York,Platinum,2023-01-30,No
+C010,Tony Stark,42,"$420,000",Los Angeles,Platinum,2020-09-15,No
+C011,Wanda Maximoff,27,"$59,000",Chicago,,2024-04-01,Yes
+C012,Steve Rogers,105,"$71,000",New York,Silver,2021-06-18,No

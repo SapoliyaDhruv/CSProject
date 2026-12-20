@@ -221,7 +221,11 @@ export default function HomePage() {
                   current={session.profile.overview}
                   columnsAudit={session.profile.columns_audit}
                 />
-                <VisualDiagnostics visuals={session.profile.visuals} />
+                <VisualDiagnostics
+                  visuals={session.profile.visuals}
+                  original={session.original_overview}
+                  current={session.profile.overview}
+                />
               </div>
             )}
 

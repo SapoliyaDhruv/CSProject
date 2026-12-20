@@ -117,9 +117,11 @@ def profile_dataframe(df: pd.DataFrame) -> Dict[str, Any]:
             if len(clean_num) > 0:
                 col_info.update({
                     "min": round(float(clean_num.min()), 4),
+                    "q1": round(float(clean_num.quantile(0.25)), 4),
+                    "median": round(float(clean_num.median()), 4),
+                    "q3": round(float(clean_num.quantile(0.75)), 4),
                     "max": round(float(clean_num.max()), 4),
                     "mean": round(float(clean_num.mean()), 4),
-                    "median": round(float(clean_num.median()), 4),
                     "std": round(float(clean_num.std()), 4) if len(clean_num) > 1 else 0.0,
                     "outlier_count": outliers,
                 })
@@ -184,6 +186,30 @@ def profile_dataframe(df: pd.DataFrame) -> Dict[str, Any]:
             "matrix": [[round(float(val), 3) for val in row] for row in corr_df.values],
         }
 
+    # Visuals: Outlier & range summary
+    outlier_ranges = [
+        {
+            "column": c["name"],
+            "min": c["min"],
+            "q1": c["q1"],
+            "median": c["median"],
+            "q3": c["q3"],
+            "max": c["max"],
+            "outlier_count": c.get("outlier_count", 0),
+        }
+        for c in columns_audit
+        if c.get("min") is not None
+    ]
+
+    # Visuals: Sampled numeric rows for interactive scatter plot (up to 200 rows)
+    scatter_sample = []
+    if len(numeric_cols) >= 2:
+        num_df = df[numeric_cols[:8]].apply(pd.to_numeric, errors="coerce").dropna().head(200)
+        scatter_sample = [
+            {col: round(float(row[col]), 4) for col in num_df.columns}
+            for _, row in num_df.iterrows()
+        ]
+
     return {
         "overview": {
             "rows": int(n_rows),
@@ -204,5 +230,8 @@ def profile_dataframe(df: pd.DataFrame) -> Dict[str, Any]:
             "numeric_distributions": numeric_distributions,
             "categorical_distributions": categorical_distributions,
             "correlation_matrix": correlation_matrix,
+            "outlier_ranges": outlier_ranges,
+            "scatter_columns": numeric_cols[:8] if len(numeric_cols) >= 2 else [],
+            "scatter_sample": scatter_sample,
         },
     }

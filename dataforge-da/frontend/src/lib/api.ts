@@ -49,6 +49,17 @@ export interface SessionData {
       numeric_distributions: { column: string; bins: { range: string; count: number }[] }[];
       categorical_distributions: { column: string; top_values: { value: string; count: number }[] }[];
       correlation_matrix: { columns: string[]; matrix: number[][] };
+      outlier_ranges?: {
+        column: string;
+        min: number;
+        q1: number;
+        median: number;
+        q3: number;
+        max: number;
+        outlier_count: number;
+      }[];
+      scatter_columns?: string[];
+      scatter_sample?: Record<string, number>[];
     };
   };
   steps: { action: string; params: Record<string, unknown>; summary: string }[];

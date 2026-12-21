@@ -185,7 +185,16 @@ def execute_safe_sql(
     try:
         cur = conn.cursor()
         cur.execute(cleaned)
-        col_names = [desc[0] for desc in (cur.description or [])]
+        raw_names = [desc[0] for desc in (cur.description or [])]
+        seen_cols: Dict[str, int] = {}
+        col_names: List[str] = []
+        for name in raw_names:
+            if name in seen_cols:
+                seen_cols[name] += 1
+                col_names.append(f"{name}_{seen_cols[name]}")
+            else:
+                seen_cols[name] = 1
+                col_names.append(name)
         fetched = cur.fetchmany(max_rows)
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
     except sqlite3.Error as exc:

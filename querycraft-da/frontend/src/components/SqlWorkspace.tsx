@@ -277,8 +277,8 @@ export default function SqlWorkspace({
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-[#11131a] text-[#9ca3af]">
                 <tr>
-                  {result.columns.map((c) => (
-                    <th key={c} className="whitespace-nowrap px-3.5 py-2.5 font-semibold text-[#f3f4f6]">
+                  {result.columns.map((c, colIdx) => (
+                    <th key={`${c}-${colIdx}`} className="whitespace-nowrap px-3.5 py-2.5 font-semibold text-[#f3f4f6]">
                       {c}
                     </th>
                   ))}
@@ -287,8 +287,8 @@ export default function SqlWorkspace({
               <tbody className="divide-y divide-[#272a36]">
                 {result.rows.map((row, idx) => (
                   <tr key={idx} className="hover:bg-[#11131a]/60">
-                    {result.columns.map((c) => (
-                      <td key={c} className="whitespace-nowrap px-3.5 py-2 font-mono text-[#e5e7eb]">
+                    {result.columns.map((c, colIdx) => (
+                      <td key={`${c}-${colIdx}`} className="whitespace-nowrap px-3.5 py-2 font-mono text-[#e5e7eb]">
                         {row[c] === null || row[c] === undefined ? (
                           <span className="text-[#6b7280]">NULL</span>
                         ) : (

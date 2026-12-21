@@ -94,6 +94,34 @@ export async function runNlToSql(
   );
 }
 
+export interface TableProfile {
+  table: string;
+  rows: number;
+  columns: {
+    name: string;
+    type: string;
+    null_count: number;
+    distinct_count: number;
+    min: string | null;
+    max: string | null;
+    top_values: { value: string; count: number }[];
+  }[];
+}
+
+export async function fetchTableProfile(sessionId: string, tableName: string): Promise<TableProfile> {
+  return handleJson(await fetch(`/api/sessions/${sessionId}/profile/${encodeURIComponent(tableName)}`));
+}
+
+export async function explainSqlQuery(sessionId: string, sql: string): Promise<{ explanation: string }> {
+  return handleJson(
+    await fetch(`/api/sessions/${sessionId}/explain-sql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sql }),
+    })
+  );
+}
+
 export async function exportQueryFile(
   sessionId: string,
   sql: string,

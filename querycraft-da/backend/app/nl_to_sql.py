@@ -246,3 +246,57 @@ def get_sql_templates(schema: Dict[str, Any]) -> List[Dict[str, str]]:
         ])
 
     return templates
+
+
+def explain_sql_plain_english(sql: str) -> str:
+    """Translate a SQL SELECT/WITH query into a plain-English step-by-step explanation."""
+    cleaned = re.sub(r"\s+", " ", sql.strip().rstrip(";"))
+    if not cleaned:
+        raise ValueError("Enter a SQL query first to explain it.")
+
+    parts: List[str] = []
+    from_m = re.search(r"\bFROM\s+([a-zA-Z0-9_]+)", cleaned, re.IGNORECASE)
+    if from_m:
+        parts.append(f"Reads data from the '{from_m.group(1)}' table")
+
+    joins = re.findall(r"\bJOIN\s+([a-zA-Z0-9_]+)", cleaned, re.IGNORECASE)
+    if joins:
+        parts.append(f"joins it with {', '.join(repr(j) for j in joins)}")
+
+    where_m = re.search(
+        r"\bWHERE\s+(.+?)(?=\bGROUP BY\b|\bHAVING\b|\bORDER BY\b|\bLIMIT\b|$)",
+        cleaned,
+        re.IGNORECASE,
+    )
+    if where_m:
+        parts.append(f"filters rows where {where_m.group(1).strip()}")
+
+    aggs = re.findall(r"\b(SUM|AVG|COUNT|MIN|MAX)\s*\(([^)]+)\)", cleaned, re.IGNORECASE)
+    if aggs:
+        agg_txt = ", ".join(f"{fn.upper()} of {col.strip()}" for fn, col in aggs[:3])
+        parts.append(f"calculates {agg_txt}")
+
+    if re.search(r"\bRANK\s*\(\s*\)\s+OVER\b", cleaned, re.IGNORECASE):
+        parts.append("assigns a ranking with RANK() OVER")
+
+    grp_m = re.search(
+        r"\bGROUP BY\s+(.+?)(?=\bHAVING\b|\bORDER BY\b|\bLIMIT\b|$)",
+        cleaned,
+        re.IGNORECASE,
+    )
+    if grp_m:
+        parts.append(f"groups results by {grp_m.group(1).strip()}")
+
+    ord_m = re.search(r"\bORDER BY\s+(.+?)(?=\bLIMIT\b|$)", cleaned, re.IGNORECASE)
+    if ord_m:
+        order_str = ord_m.group(1).strip()
+        dir_txt = "highest first" if "DESC" in order_str.upper() else "lowest/A–Z first"
+        parts.append(f"sorts by {re.sub(r'\\b(ASC|DESC)\\b', '', order_str, flags=re.IGNORECASE).strip()} ({dir_txt})")
+
+    lim_m = re.search(r"\bLIMIT\s+(\d+)", cleaned, re.IGNORECASE)
+    if lim_m:
+        parts.append(f"returns up to {lim_m.group(1)} row(s)")
+
+    if not parts:
+        return "Runs a read-only SQL query and returns the matching rows."
+    return "This query " + ", ".join(parts) + "."

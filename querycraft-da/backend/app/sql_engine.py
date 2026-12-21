@@ -1,3 +1,4 @@
+import difflib
 import io
 import re
 import sqlite3
@@ -82,6 +83,52 @@ def inspect_schema(conn: sqlite3.Connection) -> Dict[str, Any]:
     return {"tables": tables, "relationships": relationships}
 
 
+def profile_sqlite_table(conn: sqlite3.Connection, table_name: str) -> Dict[str, Any]:
+    """Return null counts, distinct counts, min/max, and top values for each column in a SQLite table."""
+    cur = conn.cursor()
+    existing = [
+        r[0]
+        for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    ]
+    if table_name not in existing:
+        raise ValueError(f"Table '{table_name}' not found.")
+
+    cols_info = cur.execute(f'PRAGMA table_info("{table_name}")').fetchall()
+    total_rows = int(cur.execute(f'SELECT COUNT(*) FROM "{table_name}"').fetchone()[0])
+
+    col_profiles: List[Dict[str, Any]] = []
+    for c in cols_info:
+        cname = str(c[1])
+        ctype = str(c[2] or "TEXT").upper()
+        stats_row = cur.execute(
+            f'SELECT SUM(CASE WHEN "{cname}" IS NULL THEN 1 ELSE 0 END), '
+            f'COUNT(DISTINCT "{cname}"), MIN("{cname}"), MAX("{cname}") '
+            f'FROM "{table_name}"'
+        ).fetchone()
+        null_count = int(stats_row[0] or 0)
+        distinct_count = int(stats_row[1] or 0)
+        min_val = stats_row[2]
+        max_val = stats_row[3]
+
+        top_rows = cur.execute(
+            f'SELECT "{cname}", COUNT(*) AS cnt FROM "{table_name}" '
+            f'WHERE "{cname}" IS NOT NULL GROUP BY "{cname}" ORDER BY cnt DESC LIMIT 3'
+        ).fetchall()
+        top_values = [{"value": str(r[0]), "count": int(r[1])} for r in top_rows]
+
+        col_profiles.append({
+            "name": cname,
+            "type": ctype,
+            "null_count": null_count,
+            "distinct_count": distinct_count,
+            "min": None if min_val is None else str(min_val),
+            "max": None if max_val is None else str(max_val),
+            "top_values": top_values,
+        })
+
+    return {"table": table_name, "rows": total_rows, "columns": col_profiles}
+
+
 def _infer_chart_hint(columns: List[str], rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     if not rows or len(columns) < 2:
         return {"can_chart": False, "type": "none", "x": None, "y": None}
@@ -142,7 +189,25 @@ def execute_safe_sql(
         fetched = cur.fetchmany(max_rows)
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
     except sqlite3.Error as exc:
-        raise ValueError(f"SQL Error: {exc}")
+        err_msg = str(exc)
+        hint = ""
+        schema = inspect_schema(conn)
+        all_tables = [t["name"] for t in schema["tables"]]
+        all_cols = [c["name"] for t in schema["tables"] for c in t["columns"]]
+
+        col_m = re.search(r"no such column:\s*([^\s;]+)", err_msg, re.IGNORECASE)
+        if col_m:
+            bad = col_m.group(1).split(".")[-1]
+            matches = difflib.get_close_matches(bad, all_cols, n=2, cutoff=0.45)
+            if matches:
+                hint = f" Did you mean column '{matches[0]}'?"
+        tbl_m = re.search(r"no such table:\s*([^\s;]+)", err_msg, re.IGNORECASE)
+        if tbl_m:
+            bad_t = tbl_m.group(1)
+            matches = difflib.get_close_matches(bad_t, all_tables, n=2, cutoff=0.45)
+            if matches:
+                hint = f" Did you mean table '{matches[0]}'?"
+        raise ValueError(f"SQL Error: {err_msg}.{hint}")
 
     rows = [dict(zip(col_names, r)) for r in fetched]
     chart_hint = _infer_chart_hint(col_names, rows)

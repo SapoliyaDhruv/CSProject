@@ -1,7 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart3, Download, MessageSquare, Pin, Play, Table2, Trash2 } from "lucide-react";
+import {
+  BarChart3,
+  BookOpen,
+  Clock,
+  Download,
+  MessageSquare,
+  Pin,
+  Play,
+  Table2,
+  Trash2,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -15,6 +25,15 @@ import {
 } from "recharts";
 import type { QueryResult, SqlTemplate } from "@/lib/api";
 
+export interface QueryHistoryItem {
+  id: string;
+  label: string;
+  sql: string;
+  rowCount: number;
+  elapsedMs: number;
+  timestamp: string;
+}
+
 interface PinnedCard {
   id: string;
   title: string;
@@ -27,8 +46,10 @@ interface SqlWorkspaceProps {
   templates: SqlTemplate[];
   result: QueryResult | null;
   explanation: string | null;
+  history: QueryHistoryItem[];
   busy: boolean;
-  onRunSql: () => void;
+  onRunSql: (customSql?: string) => void;
+  onExplainSql: () => void;
   onAskNl: (question: string) => void;
   onExport: (format: "csv" | "excel") => void;
 }
@@ -39,8 +60,10 @@ export default function SqlWorkspace({
   templates,
   result,
   explanation,
+  history,
   busy,
   onRunSql,
+  onExplainSql,
   onAskNl,
   onExport,
 }: SqlWorkspaceProps) {
@@ -127,7 +150,7 @@ export default function SqlWorkspace({
         </div>
       </form>
 
-      {/* 2. SQL Editor + Templates */}
+      {/* 2. SQL Editor + Templates + Explain SQL */}
       <div className="rounded-xl border border-[#272a36] bg-[#181b24] p-4">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
@@ -142,14 +165,25 @@ export default function SqlWorkspace({
               </button>
             ))}
           </div>
-          <button
-            disabled={busy}
-            onClick={onRunSql}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#f59e0b] px-4 py-2 text-xs font-bold text-[#11131a] hover:bg-[#fbbf24] disabled:opacity-50"
-          >
-            <Play className="h-3.5 w-3.5" />
-            {busy ? "Running..." : "Run SQL"}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busy || !sql.trim()}
+              onClick={onExplainSql}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#38bdf8]/40 bg-[#11131a] px-3 py-2 text-xs font-semibold text-[#38bdf8] hover:bg-[#38bdf8]/10 disabled:opacity-40"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Explain SQL
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => onRunSql()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#f59e0b] px-4 py-2 text-xs font-bold text-[#11131a] hover:bg-[#fbbf24] disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {busy ? "Running..." : "Run SQL"}
+            </button>
+          </div>
         </div>
 
         <textarea
@@ -161,8 +195,8 @@ export default function SqlWorkspace({
         />
 
         {explanation && (
-          <div className="mt-2 text-xs text-[#38bdf8]">
-            Generated query: {explanation}
+          <div className="mt-2.5 rounded-lg border border-[#38bdf8]/30 bg-[#38bdf8]/10 px-3 py-2 text-xs text-[#bae6fd]">
+            <strong>Plain-English explanation:</strong> {explanation}
           </div>
         )}
       </div>
@@ -215,7 +249,6 @@ export default function SqlWorkspace({
             </div>
           </div>
 
-          {/* Auto Chart */}
           {result.chart_hint.can_chart && viewMode !== "table" && result.chart_hint.x && result.chart_hint.y && (
             <div className="h-56 w-full rounded-lg border border-[#272a36] bg-[#11131a] p-3">
               <ResponsiveContainer width="100%" height="100%">
@@ -240,7 +273,6 @@ export default function SqlWorkspace({
             </div>
           )}
 
-          {/* Result Table */}
           <div className="max-h-80 overflow-auto rounded-lg border border-[#272a36]">
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-[#11131a] text-[#9ca3af]">
@@ -314,6 +346,45 @@ export default function SqlWorkspace({
                     {card.result.row_count} rows · {card.result.columns.join(", ")}
                   </div>
                 )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 5. Query History */}
+      {history.length > 0 && (
+        <div className="rounded-xl border border-[#272a36] bg-[#181b24] p-4">
+          <div className="mb-3 flex items-center gap-2 text-xs font-bold text-[#f3f4f6]">
+            <Clock className="h-4 w-4 text-[#f59e0b]" />
+            Query history ({history.length})
+          </div>
+          <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
+            {history.map((h) => (
+              <div
+                key={h.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#272a36] bg-[#11131a] px-3 py-2 text-xs"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-[#f3f4f6]">{h.label}</span>
+                    <span className="font-mono text-[10px] text-[#9ca3af]">
+                      {h.timestamp} · {h.rowCount} rows · {h.elapsedMs} ms
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate font-mono text-[11px] text-[#9ca3af]">
+                    {h.sql}
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    onSqlChange(h.sql);
+                    onRunSql(h.sql);
+                  }}
+                  className="shrink-0 rounded-md border border-[#272a36] bg-[#181b24] px-2.5 py-1 text-[11px] font-semibold text-[#f59e0b] hover:border-[#f59e0b]"
+                >
+                  Rerun
+                </button>
               </div>
             ))}
           </div>

@@ -10,8 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from app.nl_to_sql import get_sql_templates, translate_nl_to_sql
-from app.sql_engine import execute_safe_sql, inspect_schema, register_table
+from app.nl_to_sql import explain_sql_plain_english, get_sql_templates, translate_nl_to_sql
+from app.sql_engine import execute_safe_sql, inspect_schema, profile_sqlite_table, register_table
 
 
 app = FastAPI(title="QueryCraft DA API", version="1.0.0")
@@ -98,6 +98,24 @@ async def add_table(session_id: str, file: UploadFile = File(...)) -> Dict[str, 
 def get_schema(session_id: str) -> Dict[str, Any]:
     conn = _get_conn(session_id)
     return _session_payload(session_id, conn)
+
+
+@app.get("/api/sessions/{session_id}/profile/{table_name}")
+def profile_table(session_id: str, table_name: str) -> Dict[str, Any]:
+    conn = _get_conn(session_id)
+    try:
+        return profile_sqlite_table(conn, table_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/sessions/{session_id}/explain-sql")
+def explain_sql(session_id: str, req: SqlRequest) -> Dict[str, str]:
+    _get_conn(session_id)
+    try:
+        return {"explanation": explain_sql_plain_english(req.sql)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/sessions/{session_id}/query")

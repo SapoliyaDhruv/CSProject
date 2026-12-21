@@ -49,3 +49,21 @@ def test_demo_join_nl_and_safety():
     xlsx_res = client.post(f"/api/sessions/{sid}/export/excel", json={"sql": "SELECT * FROM orders"})
     assert xlsx_res.status_code == 200
     assert len(xlsx_res.content) > 100
+
+    # Table profiling
+    prof_res = client.get(f"/api/sessions/{sid}/profile/orders")
+    assert prof_res.status_code == 200
+    assert prof_res.json()["rows"] == 18
+
+    # Explain SQL
+    exp_res = client.post(
+        f"/api/sessions/{sid}/explain-sql",
+        json={"sql": "SELECT c.region, SUM(o.revenue) FROM orders o JOIN customers c ON o.customer_id = c.customer_id GROUP BY c.region"},
+    )
+    assert exp_res.status_code == 200
+    assert "orders" in exp_res.json()["explanation"]
+
+    # Better error message ("Did you mean...?")
+    typo_res = client.post(f"/api/sessions/{sid}/query", json={"sql": "SELECT revenu FROM orders"})
+    assert typo_res.status_code == 400
+    assert "revenue" in typo_res.json()["detail"]

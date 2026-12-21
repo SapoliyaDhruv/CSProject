@@ -3,10 +3,11 @@
 import { useRef, useState } from "react";
 import { Database, FilePlus2, Upload } from "lucide-react";
 import SchemaSidebar from "@/components/SchemaSidebar";
-import SqlWorkspace from "@/components/SqlWorkspace";
+import SqlWorkspace, { type QueryHistoryItem } from "@/components/SqlWorkspace";
 import {
   addTableToSession,
   createSqlSession,
+  explainSqlQuery,
   exportQueryFile,
   loadDemoDb,
   runNlToSql,
@@ -21,8 +22,23 @@ export default function HomePage() {
   const [sql, setSql] = useState("");
   const [result, setResult] = useState<QueryResult | null>(null);
   const [explanation, setExplanation] = useState<string | null>(null);
+  const [history, setHistory] = useState<QueryHistoryItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const pushHistory = (label: string, res: QueryResult) => {
+    setHistory((prev) => [
+      {
+        id: `${Date.now()}-${Math.random()}`,
+        label,
+        sql: res.sql,
+        rowCount: res.row_count,
+        elapsedMs: res.elapsed_ms,
+        timestamp: new Date().toLocaleTimeString(),
+      },
+      ...prev.slice(0, 19),
+    ]);
+  };
 
   const initSession = async (fn: () => Promise<SessionInfo>) => {
     setBusy(true);
@@ -30,11 +46,14 @@ export default function HomePage() {
     try {
       const info = await fn();
       setSession(info);
-      const firstSql = info.templates[0]?.sql || `SELECT * FROM ${info.schema.tables[0]?.name} LIMIT 20;`;
+      setHistory([]);
+      const firstSql =
+        info.templates[0]?.sql || `SELECT * FROM ${info.schema.tables[0]?.name} LIMIT 20;`;
       setSql(firstSql);
       setExplanation(null);
       const res = await runSqlQuery(info.session_id, firstSql);
       setResult(res);
+      pushHistory("Initial preview", res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to initialize SQL database");
     } finally {
@@ -42,7 +61,7 @@ export default function HomePage() {
     }
   };
 
-  const handleRunSql = async (customSql?: string) => {
+  const handleRunSql = async (customSql?: string, label = "Custom SQL") => {
     if (!session) return;
     const queryText = customSql ?? sql;
     setBusy(true);
@@ -50,8 +69,23 @@ export default function HomePage() {
     try {
       const res = await runSqlQuery(session.session_id, queryText);
       setResult(res);
+      pushHistory(label, res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "SQL execution failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExplainSql = async () => {
+    if (!session || !sql.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await explainSqlQuery(session.session_id, sql);
+      setExplanation(res.explanation);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not explain SQL");
     } finally {
       setBusy(false);
     }
@@ -66,6 +100,7 @@ export default function HomePage() {
       setSql(res.result.sql);
       setExplanation(res.explanation);
       setResult(res.result);
+      pushHistory(`"${question}"`, res.result);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not translate question to SQL");
     } finally {
@@ -119,6 +154,7 @@ export default function HomePage() {
               onClick={() => {
                 setSession(null);
                 setResult(null);
+                setHistory([]);
                 setError(null);
               }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#272a36] bg-[#181b24] px-3 py-1.5 text-xs font-medium text-[#f3f4f6] hover:border-[#f59e0b]"
@@ -196,13 +232,14 @@ export default function HomePage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
             <div className="lg:col-span-1">
               <SchemaSidebar
+                sessionId={session.session_id}
                 tables={session.schema.tables}
                 relationships={session.schema.relationships}
                 onPreviewTable={(t) => {
                   const previewSql = `SELECT *\nFROM ${t}\nLIMIT 25;`;
                   setSql(previewSql);
                   setExplanation(null);
-                  handleRunSql(previewSql);
+                  handleRunSql(previewSql, `Preview ${t}`);
                 }}
                 onAddTable={handleAddTable}
               />
@@ -214,8 +251,10 @@ export default function HomePage() {
                 templates={session.templates}
                 result={result}
                 explanation={explanation}
+                history={history}
                 busy={busy}
-                onRunSql={() => handleRunSql()}
+                onRunSql={(custom) => handleRunSql(custom)}
+                onExplainSql={handleExplainSql}
                 onAskNl={handleAskNl}
                 onExport={handleExport}
               />

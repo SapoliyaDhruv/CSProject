@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        project: [dataforge-da, insightforge-da]
+        project: [dataforge-da, insightforge-da, querycraft-da]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        project: [dataforge-da, insightforge-da]
+        project: [dataforge-da, insightforge-da, querycraft-da]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

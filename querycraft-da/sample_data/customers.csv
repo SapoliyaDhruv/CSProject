@@ -1,0 +1,9 @@
+customer_id,customer_name,region,tier,signup_date
+C01,Alice Johnson,North,Platinum,2023-04-12
+C02,Bob Smith,West,Gold,2023-08-19
+C03,Charlie Brown,South,Silver,2024-01-10
+C04,Diana Prince,North,Platinum,2022-11-05
+C05,Evan Wright,East,Gold,2024-03-22
+C06,Fiona Green,North,Platinum,2023-06-30
+C07,George King,South,Bronze,2024-07-14
+C08,Hannah Lee,West,Silver,2024-09-01

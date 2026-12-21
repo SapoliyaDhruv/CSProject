@@ -111,3 +111,20 @@ def test_nl_formula_split_presets_and_multi_exports():
     rep_res = client.get(f"/api/sessions/{sid}/export/report")
     assert rep_res.status_code == 200
     assert "DataForge DA" in rep_res.text
+
+    # Validation rules
+    val_res = client.post(
+        f"/api/sessions/{sid}/validate",
+        json={"rules": [{"column": "quantity", "rule_type": "range", "min": 1, "max": 100}]},
+    )
+    assert val_res.status_code == 200
+    assert len(val_res.json()["results"]) == 1
+
+    # Jupyter notebook & pipeline JSON exports
+    nb_res = client.get(f"/api/sessions/{sid}/export/notebook?mode=analysis")
+    assert nb_res.status_code == 200
+    assert "nbformat" in nb_res.text
+
+    pipe_res = client.get(f"/api/sessions/{sid}/export/pipeline")
+    assert pipe_res.status_code == 200
+    assert "add_formula_column" in pipe_res.text

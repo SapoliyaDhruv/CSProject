@@ -281,6 +281,43 @@ def apply_cleaning_action(
         verb = "Kept matching rows" if keep else "Removed"
         return out, f"{verb} ({changed} row(s) removed where {col} {op} {val})"
 
+    if action == "mask_pii":
+        cols = params.get("columns") or []
+        masked_cols = []
+        for c in cols:
+            if c not in out.columns:
+                continue
+            def _mask(v: Any) -> Any:
+                if pd.isna(v):
+                    return v
+                s = str(v).strip()
+                if "@" in s:
+                    local, dom = s.split("@", 1)
+                    return f"{local[:2]}***@{dom}"
+                if len(s) > 4:
+                    return "*" * (len(s) - 4) + s[-4:]
+                return "****"
+            out[c] = out[c].apply(_mask)
+            masked_cols.append(c)
+        return out, f"Masked sensitive PII values in {len(masked_cols)} column(s)"
+
+    if action == "cast_type":
+        col = params.get("column", "")
+        target_type = params.get("target_type", "string")  # string, int, float, datetime, category
+        if col not in out.columns:
+            raise ValueError(f"Column '{col}' not found.")
+        if target_type == "int":
+            out[col] = pd.to_numeric(out[col], errors="coerce").round(0).astype("Int64")
+        elif target_type == "float":
+            out[col] = pd.to_numeric(out[col], errors="coerce")
+        elif target_type == "datetime":
+            out[col] = pd.to_datetime(out[col], errors="coerce", format="mixed")
+        elif target_type == "category":
+            out[col] = out[col].astype("category")
+        else:
+            out[col] = out[col].astype(str)
+        return out, f"Converted '{col}' data type to {target_type}"
+
     raise ValueError(f"Unknown cleaning action: {action}")
 
 

@@ -12,6 +12,7 @@ import {
   applyCleanStep,
   applyPreset,
   fetchPreview,
+  importPipelineJson,
   listPresets,
   listSamples,
   loadSample,
@@ -36,9 +37,16 @@ export default function HomePage() {
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [activeView, setActiveView] = useState<ViewId>("workspace");
   const [busy, setBusy] = useState(false);
+  const [wakingServer, setWakingServer] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const timer = setTimeout(() => setWakingServer(true), 2500);
+    fetch("/api/health")
+      .finally(() => {
+        clearTimeout(timer);
+        setWakingServer(false);
+      });
     listSamples()
       .then(setSamples)
       .catch(() => {});
@@ -126,6 +134,11 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {wakingServer && (
+          <div className="mb-4 rounded-xl border border-[#2d8b8b]/40 bg-[#2d8b8b]/15 px-4 py-2.5 text-xs text-[#a8dadc]">
+            Waking up the free-tier backend server (may take ~30 seconds on first visit)...
+          </div>
+        )}
         {error && (
           <div className="mb-5 rounded-xl border border-[#fb7185]/40 bg-[#fb7185]/10 px-4 py-3 text-sm text-[#fecdd3]">
             {error}
@@ -192,12 +205,21 @@ export default function HomePage() {
                 <CleaningStudio
                   columns={session.profile.columns_audit}
                   steps={session.steps}
+                  suggestions={session.profile.suggestions}
+                  aiSummary={session.profile.ai_summary}
                   presets={presets}
                   canUndo={session.can_undo}
                   busy={busy}
                   onAutoClean={() => runAction(() => runAutoClean(session.session_id))}
                   onNaturalLanguageClean={(instruction) =>
                     runAction(() => runNaturalLanguageClean(session.session_id, instruction))
+                  }
+                  onImportPipeline={(file) =>
+                    runAction(async () => {
+                      const txt = await file.text();
+                      const parsed = JSON.parse(txt);
+                      return importPipelineJson(session.session_id, parsed);
+                    })
                   }
                   onSavePreset={handleSavePreset}
                   onApplyPreset={(name) => runAction(() => applyPreset(session.session_id, name))}
@@ -217,6 +239,7 @@ export default function HomePage() {
             {activeView === "audit" && (
               <div className="space-y-6">
                 <HealthDashboard
+                  sessionId={session.session_id}
                   original={session.original_overview}
                   current={session.profile.overview}
                   columnsAudit={session.profile.columns_audit}

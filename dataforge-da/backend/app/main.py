@@ -11,13 +11,14 @@ from pydantic import BaseModel
 from sklearn.preprocessing import StandardScaler
 
 from app.cleaner import apply_cleaning_action, run_smart_auto_clean
-from app.codegen import generate_python_script
+from app.codegen import generate_jupyter_notebook, generate_python_script
 from app.ingestion import list_excel_sheets, parse_csv_bytes, parse_uploaded_bytes
 from app.nl_cleaner import parse_natural_language_command
 from app.presets import get_preset_steps, list_presets, save_preset
 from app.profiler import profile_dataframe
 from app.report import generate_html_report
 from app.store import store
+from app.validator import evaluate_validation_rules
 
 
 app = FastAPI(title="DataForge DA API", version="1.1.0")
@@ -44,6 +45,14 @@ class NaturalLanguageRequest(BaseModel):
 
 class PresetSaveRequest(BaseModel):
     name: str
+
+
+class ValidationRulesRequest(BaseModel):
+    rules: List[Dict[str, Any]]
+
+
+class PipelineImportRequest(BaseModel):
+    steps: List[Dict[str, Any]]
 
 
 def _build_session_response(session_id: str) -> Dict[str, Any]:
@@ -379,3 +388,63 @@ def export_script(
         content=script,
         headers={"Content-Disposition": 'attachment; filename="clean_pipeline.py"'},
     )
+
+
+@app.get("/api/sessions/{session_id}/export/notebook")
+def export_notebook(
+    session_id: str,
+    mode: str = Query("analysis", pattern="^(analysis|ml)$"),
+):
+    try:
+        s = store.get(session_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    nb_json = generate_jupyter_notebook(s.meta.get("filename", "dataset.csv"), s.steps, mode)
+    return PlainTextResponse(
+        content=nb_json,
+        media_type="application/x-ipynb+json",
+        headers={"Content-Disposition": 'attachment; filename="clean_pipeline.ipynb"'},
+    )
+
+
+@app.get("/api/sessions/{session_id}/export/pipeline")
+def export_pipeline_json(session_id: str):
+    try:
+        s = store.get(session_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    import json
+    payload = json.dumps(
+        [{"action": st.action, "params": st.params, "summary": st.summary} for st in s.steps],
+        indent=2,
+    )
+    return PlainTextResponse(
+        content=payload,
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="pipeline.json"'},
+    )
+
+
+@app.post("/api/sessions/{session_id}/import/pipeline")
+def import_pipeline_json(session_id: str, req: PipelineImportRequest) -> Dict[str, Any]:
+    try:
+        s = store.get(session_id)
+        for st in req.steps:
+            new_df, summary = apply_cleaning_action(s.current_df, st["action"], st.get("params", {}))
+            s.push_state(new_df, st["action"], st.get("params", {}), summary)
+        return _build_session_response(session_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to replay pipeline: {exc}")
+
+
+@app.post("/api/sessions/{session_id}/validate")
+def validate_data(session_id: str, req: ValidationRulesRequest) -> Dict[str, Any]:
+    try:
+        s = store.get(session_id)
+        return {"results": evaluate_validation_rules(s.current_df, req.rules)}
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))

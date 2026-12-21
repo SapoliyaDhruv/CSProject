@@ -142,3 +142,36 @@ def generate_python_script(filename: str, steps: List[StepRecord], export_mode: 
     lines.append('df.to_csv("fresh_data.csv", index=False)')
     lines.append('print("Saved fresh_data.csv with shape:", df.shape)')
     return "\n".join(lines)
+
+
+def generate_jupyter_notebook(filename: str, steps: List[StepRecord], export_mode: str = "analysis") -> str:
+    """Generate a ready-to-run Jupyter Notebook (.ipynb) reproducing the cleaning pipeline."""
+    import json
+
+    script = generate_python_script(filename, steps, export_mode)
+    nb = {
+        "nbformat": 4,
+        "nbformat_minor": 5,
+        "metadata": {
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+            "language_info": {"name": "python", "version": "3.11"},
+        },
+        "cells": [
+            {
+                "cell_type": "markdown",
+                "metadata": {},
+                "source": [
+                    f"# DataForge DA — Cleaning Pipeline\\n",
+                    f"Source file: `{filename}` · Export mode: `{export_mode}`",
+                ],
+            },
+            {
+                "cell_type": "code",
+                "execution_count": None,
+                "metadata": {},
+                "outputs": [],
+                "source": [line + "\n" for line in script.splitlines()],
+            },
+        ],
+    }
+    return json.dumps(nb, indent=2)

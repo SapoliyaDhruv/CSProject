@@ -6,6 +6,8 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Scatter,
   ScatterChart,
@@ -29,16 +31,22 @@ export default function VisualDiagnostics({
 }: VisualDiagnosticsProps) {
   const {
     missing_by_column,
+    missing_matrix,
     numeric_distributions,
     categorical_distributions,
     correlation_matrix,
     outlier_ranges = [],
     scatter_columns = [],
     scatter_sample = [],
+    all_columns = [],
+    chart_sample = [],
   } = visuals;
 
   const [xCol, setXCol] = useState(scatter_columns[0] || "");
   const [yCol, setYCol] = useState(scatter_columns[1] || scatter_columns[0] || "");
+  const [customType, setCustomType] = useState<"bar" | "line" | "scatter">("bar");
+  const [customX, setCustomX] = useState(all_columns[0] || "");
+  const [customY, setCustomY] = useState(scatter_columns[0] || all_columns[1] || "");
 
   useEffect(() => {
     if (scatter_columns.length >= 2) {
@@ -72,6 +80,105 @@ export default function VisualDiagnostics({
 
   return (
     <div className="space-y-6">
+      {/* 0. Custom Chart Builder + Missing-Value Matrix */}
+      {all_columns.length >= 2 && chart_sample.length > 0 && (
+        <div className="rounded-xl border border-[#314159] bg-[#222d3f] p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-[#f1faee]">Custom chart builder</h3>
+              <p className="text-xs text-[#a8dadc]/80">
+                Choose chart type, X-axis, and Y-axis to build your own visual.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <select
+                value={customType}
+                onChange={(e) => setCustomType(e.target.value as "bar" | "line" | "scatter")}
+                className="rounded-lg border border-[#314159] bg-[#151d29] px-2.5 py-1.5 text-[#f1faee]"
+              >
+                <option value="bar">Bar Chart</option>
+                <option value="line">Line Chart</option>
+                <option value="scatter">Scatter Plot</option>
+              </select>
+              <select
+                value={customX}
+                onChange={(e) => setCustomX(e.target.value)}
+                className="rounded-lg border border-[#314159] bg-[#151d29] px-2.5 py-1.5 text-[#f1faee]"
+              >
+                {all_columns.map((c) => (
+                  <option key={c} value={c}>X: {c}</option>
+                ))}
+              </select>
+              <select
+                value={customY}
+                onChange={(e) => setCustomY(e.target.value)}
+                className="rounded-lg border border-[#314159] bg-[#151d29] px-2.5 py-1.5 text-[#f1faee]"
+              >
+                {all_columns.map((c) => (
+                  <option key={c} value={c}>Y: {c}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              {customType === "bar" ? (
+                <BarChart data={chart_sample.slice(0, 25)}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#314159" />
+                  <XAxis dataKey={customX} tick={{ fill: "#a8dadc", fontSize: 10 }} />
+                  <YAxis tick={{ fill: "#a8dadc", fontSize: 11 }} />
+                  <Tooltip contentStyle={{ backgroundColor: "#151d29", borderColor: "#314159", fontSize: "12px" }} />
+                  <Bar dataKey={customY} fill="#2d8b8b" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              ) : customType === "line" ? (
+                <LineChart data={chart_sample.slice(0, 40)}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#314159" />
+                  <XAxis dataKey={customX} tick={{ fill: "#a8dadc", fontSize: 10 }} />
+                  <YAxis tick={{ fill: "#a8dadc", fontSize: 11 }} />
+                  <Tooltip contentStyle={{ backgroundColor: "#151d29", borderColor: "#314159", fontSize: "12px" }} />
+                  <Line type="monotone" dataKey={customY} stroke="#a8dadc" strokeWidth={2} />
+                </LineChart>
+              ) : (
+                <ScatterChart>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#314159" />
+                  <XAxis type="number" dataKey={customX} tick={{ fill: "#a8dadc", fontSize: 11 }} />
+                  <YAxis type="number" dataKey={customY} tick={{ fill: "#a8dadc", fontSize: 11 }} />
+                  <Tooltip contentStyle={{ backgroundColor: "#151d29", borderColor: "#314159", fontSize: "12px" }} />
+                  <Scatter data={chart_sample} fill="#2d8b8b" />
+                </ScatterChart>
+              )}
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+
+      {missing_matrix && missing_matrix.rows.length > 0 && (
+        <div className="overflow-hidden rounded-xl border border-[#314159] bg-[#222d3f] p-5">
+          <h3 className="text-sm font-semibold text-[#f1faee]">Missing-value pattern matrix</h3>
+          <p className="mb-3 text-xs text-[#a8dadc]/80">
+            First 25 rows: teal = present, amber = empty cell.
+          </p>
+          <div className="overflow-x-auto">
+            <div className="inline-grid gap-1" style={{ gridTemplateColumns: `repeat(${missing_matrix.columns.length}, minmax(64px, 1fr))` }}>
+              {missing_matrix.columns.map((c) => (
+                <div key={c} className="truncate text-center text-[10px] font-semibold text-[#a8dadc]">
+                  {c}
+                </div>
+              ))}
+              {missing_matrix.rows.flatMap((row, rIdx) =>
+                row.map((isMiss, cIdx) => (
+                  <div
+                    key={`${rIdx}-${cIdx}`}
+                    className={`h-2.5 rounded-sm ${isMiss ? "bg-[#fbbf24]" : "bg-[#2d8b8b]/45"}`}
+                    title={`Row ${rIdx + 1}, ${missing_matrix.columns[cIdx]}: ${isMiss ? "Empty" : "Present"}`}
+                  />
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 1. Before vs. After Comparison Chart */}
       <div className="rounded-xl border border-[#314159] bg-[#222d3f] p-5">
         <h3 className="text-sm font-semibold text-[#f1faee]">

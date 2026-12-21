@@ -10,19 +10,24 @@ import {
   Play,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   Undo2,
+  Upload,
   Wand2,
 } from "lucide-react";
-import type { ColumnAudit, PresetItem } from "@/lib/api";
+import type { CleaningSuggestion, ColumnAudit, PresetItem } from "@/lib/api";
 
 interface CleaningStudioProps {
   columns: ColumnAudit[];
   steps: { action: string; summary: string }[];
+  suggestions?: CleaningSuggestion[];
+  aiSummary?: string;
   presets: PresetItem[];
   canUndo: boolean;
   busy: boolean;
   onAutoClean: () => void;
   onNaturalLanguageClean: (instruction: string) => void;
+  onImportPipeline: (file: File) => void;
   onSavePreset: (name: string) => void;
   onApplyPreset: (name: string) => void;
   onUndo: () => void;
@@ -39,11 +44,14 @@ const EXAMPLE_PROMPTS = [
 export default function CleaningStudio({
   columns,
   steps,
+  suggestions = [],
+  aiSummary,
   presets,
   canUndo,
   busy,
   onAutoClean,
   onNaturalLanguageClean,
+  onImportPipeline,
   onSavePreset,
   onApplyPreset,
   onUndo,
@@ -65,6 +73,8 @@ export default function CleaningStudio({
   const [splitCol, setSplitCol] = useState("");
   const [splitDelim, setSplitDelim] = useState(" ");
   const [splitNames, setSplitNames] = useState("first_part, second_part");
+  const [castCol, setCastCol] = useState("");
+  const [castType, setCastType] = useState("string");
   const [presetName, setPresetName] = useState("");
 
   const toggleCol = (name: string) => {
@@ -96,6 +106,45 @@ export default function CleaningStudio({
             {busy ? "Cleaning..." : "Auto-clean my file"}
           </button>
         </div>
+
+        {/* AI Summary & Smart Suggestions */}
+        {(aiSummary || suggestions.length > 0) && (
+          <div className="rounded-xl border border-[#314159] bg-[#222d3f] p-5">
+            {aiSummary && (
+              <div className="mb-3 flex items-start gap-2 text-xs leading-relaxed text-[#f1faee]">
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#a8dadc]" />
+                <span>{aiSummary}</span>
+              </div>
+            )}
+            {suggestions.length > 0 && (
+              <div className="space-y-2 border-t border-[#314159] pt-3">
+                <div className="text-xs font-semibold text-[#a8dadc]">
+                  Smart suggestions (1-click fixes)
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {suggestions.slice(0, 4).map((sg) => (
+                    <div
+                      key={sg.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-[#314159] bg-[#151d29] p-2.5 text-xs"
+                    >
+                      <div>
+                        <div className="font-semibold text-[#f1faee]">{sg.title}</div>
+                        <div className="text-[11px] text-[#a8dadc]/75">{sg.description}</div>
+                      </div>
+                      <button
+                        disabled={busy}
+                        onClick={() => onApplyAction(sg.action, sg.params)}
+                        className="shrink-0 rounded-md bg-[#2d8b8b] px-2.5 py-1.5 text-[11px] font-semibold text-[#f1faee] hover:bg-[#36a3a3]"
+                      >
+                        {sg.cta}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 2. Plain-English Instruction Box */}
         <form
@@ -493,6 +542,71 @@ export default function CleaningStudio({
                       Split
                     </button>
                   </div>
+                </div>
+
+                {/* Data Type Override & Mask PII */}
+                <div className="space-y-2 rounded-lg border border-[#314159] bg-[#151d29] p-4">
+                  <h4 className="text-xs font-semibold text-[#f1faee]">Change column type &amp; Privacy</h4>
+                  <div className="flex gap-2">
+                    <select
+                      value={castCol}
+                      onChange={(e) => setCastCol(e.target.value)}
+                      className="flex-1 rounded-lg border border-[#314159] bg-[#222d3f] px-2 py-1.5 text-xs text-[#f1faee]"
+                    >
+                      <option value="">Column...</option>
+                      {columns.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={castType}
+                      onChange={(e) => setCastType(e.target.value)}
+                      className="rounded-lg border border-[#314159] bg-[#222d3f] px-2 py-1.5 text-xs text-[#f1faee]"
+                    >
+                      <option value="string">Text</option>
+                      <option value="int">Whole Number</option>
+                      <option value="float">Decimal</option>
+                      <option value="datetime">Date</option>
+                      <option value="category">Category</option>
+                    </select>
+                    <button
+                      disabled={busy || !castCol}
+                      onClick={() => onApplyAction("cast_type", { column: castCol, target_type: castType })}
+                      className="rounded-lg bg-[#2d8b8b] px-2.5 py-1.5 text-xs font-semibold text-[#f1faee] disabled:opacity-40"
+                    >
+                      Set
+                    </button>
+                  </div>
+                  <button
+                    disabled={busy || selectedCols.length === 0}
+                    onClick={() => onApplyAction("mask_pii", { columns: selectedCols })}
+                    className="w-full rounded-lg border border-[#314159] bg-[#222d3f] px-3 py-1.5 text-xs font-medium text-[#a8dadc] hover:border-[#2d8b8b] disabled:opacity-40"
+                  >
+                    Mask PII (emails/phones) in selected cols
+                  </button>
+                </div>
+
+                {/* Import Pipeline JSON */}
+                <div className="space-y-2 rounded-lg border border-[#314159] bg-[#151d29] p-4">
+                  <h4 className="text-xs font-semibold text-[#f1faee]">Import pipeline (.json)</h4>
+                  <p className="text-[11px] text-[#a8dadc]/75">
+                    Replay a previously exported pipeline.json on this dataset.
+                  </p>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#314159] bg-[#222d3f] px-3 py-2 text-xs font-semibold text-[#f1faee] hover:border-[#2d8b8b]">
+                    <Upload className="h-3.5 w-3.5 text-[#a8dadc]" />
+                    Choose pipeline.json
+                    <input
+                      type="file"
+                      accept=".json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) onImportPipeline(f);
+                      }}
+                    />
+                  </label>
                 </div>
               </div>
             </div>

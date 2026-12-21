@@ -104,25 +104,32 @@ export default function ExportPanel({ sessionId }: ExportPanelProps) {
         <div className="rounded-xl border border-[#314159] bg-[#222d3f] p-5">
           <div className="flex items-center gap-2 text-sm font-bold text-[#f1faee]">
             <Code2 className="h-4 w-4 text-[#a8dadc]" />
-            Python Pipeline
+            Code &amp; Pipeline Export
           </div>
           <p className="mt-2 text-xs leading-relaxed text-[#f1faee]/80">
-            Standalone pandas &amp; scikit-learn script reproducing every step you ran.
+            Export as Python script, Jupyter Notebook (.ipynb), or reusable pipeline JSON.
           </p>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             <button
               disabled={loadingScript}
               onClick={() => openScriptModal("analysis")}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#314159] bg-[#151d29] px-3 py-2 text-xs font-semibold text-[#f1faee] hover:border-[#2d8b8b]"
             >
-              <Code2 className="h-3.5 w-3.5" /> View code
+              <Code2 className="h-3.5 w-3.5" /> View .py
             </button>
             <a
-              href={`/api/sessions/${sessionId}/export/script?mode=analysis`}
-              download="clean_pipeline.py"
+              href={`/api/sessions/${sessionId}/export/notebook?mode=analysis`}
+              download="clean_pipeline.ipynb"
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#314159] bg-[#151d29] px-3 py-2 text-xs font-semibold text-[#f1faee] hover:border-[#2d8b8b]"
             >
-              <Download className="h-3.5 w-3.5" /> .py
+              <Download className="h-3.5 w-3.5" /> .ipynb
+            </a>
+            <a
+              href={`/api/sessions/${sessionId}/export/pipeline`}
+              download="pipeline.json"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#314159] bg-[#151d29] px-3 py-2 text-xs font-semibold text-[#f1faee] hover:border-[#2d8b8b]"
+            >
+              <Download className="h-3.5 w-3.5" /> JSON
             </a>
           </div>
         </div>

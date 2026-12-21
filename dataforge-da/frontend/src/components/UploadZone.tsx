@@ -172,6 +172,10 @@ export default function UploadZone({
           </div>
         </div>
       )}
+
+      <p className="mt-6 text-center text-xs text-[#a8dadc]/70">
+        Privacy note: Uploaded files are processed in-memory for your active session and are not permanently stored.
+      </p>
     </div>
   );
 }

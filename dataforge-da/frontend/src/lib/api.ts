@@ -2,18 +2,33 @@ export interface ColumnAudit {
   name: string;
   dtype: string;
   inferred_kind: string;
+  pii_type?: string | null;
   missing_count: number;
   missing_pct: number;
   unique_count: number;
   is_constant: boolean;
   has_whitespace_issues: boolean;
+  top_values?: { value: string; count: number }[];
   sample_values: (string | null)[];
   min?: number;
+  q1?: number;
+  median?: number;
+  q3?: number;
   max?: number;
   mean?: number;
-  median?: number;
   std?: number;
+  skewness?: number;
+  kurtosis?: number;
   outlier_count?: number;
+}
+
+export interface CleaningSuggestion {
+  id: string;
+  title: string;
+  description: string;
+  action: string;
+  params: Record<string, unknown>;
+  cta: string;
 }
 
 export interface OverviewMetrics {
@@ -43,9 +58,12 @@ export interface SessionData {
   original_overview: OverviewMetrics;
   profile: {
     overview: OverviewMetrics;
+    ai_summary?: string;
+    suggestions?: CleaningSuggestion[];
     columns_audit: ColumnAudit[];
     visuals: {
       missing_by_column: { column: string; missing_count: number; missing_pct: number }[];
+      missing_matrix?: { columns: string[]; rows: boolean[][] };
       numeric_distributions: { column: string; bins: { range: string; count: number }[] }[];
       categorical_distributions: { column: string; top_values: { value: string; count: number }[] }[];
       correlation_matrix: { columns: string[]; matrix: number[][] };
@@ -60,6 +78,8 @@ export interface SessionData {
       }[];
       scatter_columns?: string[];
       scatter_sample?: Record<string, number>[];
+      all_columns?: string[];
+      chart_sample?: Record<string, string | number | null>[];
     };
   };
   steps: { action: string; params: Record<string, unknown>; summary: string }[];
@@ -192,4 +212,46 @@ export async function fetchPythonScript(sessionId: string, mode: "analysis" | "m
   const res = await fetch(`/api/sessions/${sessionId}/export/script?mode=${mode}`);
   if (!res.ok) throw new Error("Failed to generate script");
   return res.text();
+}
+
+export async function importPipelineJson(
+  sessionId: string,
+  steps: { action: string; params: Record<string, unknown> }[]
+): Promise<SessionData> {
+  const res = await fetch(`/api/sessions/${sessionId}/import/pipeline`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ steps }),
+  });
+  return handleJson(res);
+}
+
+export interface ValidationRule {
+  column: string;
+  rule_type: "not_null" | "unique" | "range" | "regex";
+  min?: string;
+  max?: string;
+  pattern?: string;
+}
+
+export interface ValidationResult {
+  column: string;
+  rule_type: string;
+  description?: string;
+  message?: string;
+  passed: boolean;
+  violations: number;
+  failing_rows: number[];
+}
+
+export async function validateDataset(
+  sessionId: string,
+  rules: ValidationRule[]
+): Promise<{ results: ValidationResult[] }> {
+  const res = await fetch(`/api/sessions/${sessionId}/validate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rules }),
+  });
+  return handleJson(res);
 }
